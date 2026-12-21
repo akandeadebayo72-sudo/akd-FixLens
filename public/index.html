@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FixLens by AKD Industry</title>
+  <link rel="manifest" href="/manifest.json" />
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0b1117; color: #e6edf3; margin: 0; padding: 20px; }
+    .card { max-width: 640px; margin: 0 auto; background: #131c26; border: 1px solid #263545; border-radius: 12px; padding: 18px; }
+    h1 { margin: 0 0 6px; font-size: 1.4rem; color: #f59e0b; }
+    .sub { color: #9fb0c2; font-size: 0.9rem; margin-bottom: 16px; }
+    label { display: block; margin: 12px 0 6px; font-weight: 600; }
+    button { background: #10b981; color: #062016; border: 0; border-radius: 8px; padding: 12px 16px; font-weight: 700; width: 100%; margin-top: 14px; cursor: pointer; }
+    pre { white-space: pre-wrap; background: #0b1117; padding: 12px; border-radius: 8px; border: 1px solid #263545; margin-top: 14px; }
+    footer { max-width: 640px; margin: 18px auto 0; color: #7e91a6; font-size: 0.8rem; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>FixLens by AKD Industry</h1>
+    <div class="sub">Scan-to-Diagnose &amp; Repair (Visual + Acoustic)</div>
+
+    <label for="photoInput">Photo / Camera Capture</label>
+    <input id="photoInput" type="file" accept="image/*" capture="environment" />
+
+    <label for="audioInput">Sound Clip / Mic Recording</label>
+    <input id="audioInput" type="file" accept="audio/*" capture="environment" />
+
+    <label for="notesInput">What is happening?</label>
+    <input id="notesInput" type="text" placeholder="e.g. Fan humming, generator knocking" style="width:100%;padding:10px;border-radius:8px;border:1px solid #263545;background:#0b1117;color:#e6edf3;box-sizing:border-box;" />
+
+    <button id="diagnoseBtn" type="button">Diagnose Issue</button>
+    <pre id="resultBox">Ready for scan.</pre>
+  </div>
+  <footer>© 2026 AKD Industry • AI Diagnostic Support (Not a licensed inspection)</footer>
+
+  <script>
+    const toBase64 = (file) => new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result).split(",")[1] || "");
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById("diagnoseBtn").addEventListener("click", async () => {
+      const resultBox = document.getElementById("resultBox");
+      const photo = document.getElementById("photoInput").files[0];
+      const audio = document.getElementById("audioInput").files[0];
+      const notes = document.getElementById("notesInput").value.trim();
+
+      if (!photo && !audio && !notes) {
+        resultBox.textContent = "Add a photo, sound clip, or short note first.";
+        return;
+      }
+
+      resultBox.textContent = "Analyzing with FixLens...";
+      try {
+        const payload = {
+          mode: photo && audio ? "multimodal" : photo ? "visual" : "acoustic",
+          prompt: `Diagnose this issue for FixLens by AKD Industry. Notes: ${notes || "None"}`,
+          imageBase64: photo ? await toBase64(photo) : null,
+          imageMime: photo ? photo.type : null,
+          audioBase64: audio ? await toBase64(audio) : null,
+          audioMime: audio ? audio.type : null
+        };
+
+        const res = await fetch("/api/diagnose", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        resultBox.textContent = JSON.stringify(data, null, 2);
+      } catch (err) {
+        resultBox.textContent = "Error: " + err.message;
+      }
+    });
+  </script>
+</body>
+</html>
